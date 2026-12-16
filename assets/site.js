@@ -1,9 +1,16 @@
 // 기장뉴욕치과의원 공통 스크립트
 // 1) 진료 시간 표의 오늘 요일 표시  2) 모바일 메뉴  3) 스크롤에 따른 화면 흐름
 (() => {
-  const day = String(new Date().getDay());
-  document.querySelectorAll(".hours tr[data-days]").forEach((tr) => {
-    if (tr.dataset.days.split(",").includes(day)) tr.classList.add("today");
+  // 가로 목록에 이전·다음 단추를 붙인다(화면 고정 방식이 아닐 때 사용).
+  const NAVL = { ko: ["이전", "다음"], en: ["Previous", "Next"], zh: ["上一个", "下一个"], vi: ["Trước", "Sau"] }[(document.documentElement.lang || "ko").slice(0, 2)] || ["이전", "다음"];
+  document.querySelectorAll(".scroller").forEach((sc) => {
+    const nav = document.createElement("div"); nav.className = "scroll-nav";
+    [-1, 1].forEach((dir, i) => {
+      const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", NAVL[i]); b.textContent = dir < 0 ? "\u2039" : "\u203A";
+      b.addEventListener("click", () => sc.scrollBy({ left: dir * Math.max(240, sc.clientWidth * 0.8), behavior: "smooth" }));
+      nav.appendChild(b);
+    });
+    sc.after(nav);
   });
   document.querySelectorAll(".lang").forEach((lg) => {
     document.addEventListener("click", (e) => { if (lg.open && !lg.contains(e.target)) lg.open = false; });
@@ -12,9 +19,10 @@
   // 채널 위젯: 좁은 화면에서는 접어 두었다가 단추로 펼친다.
   const fab = document.querySelector(".fab");
   if (fab) {
-    const tg = fab.querySelector(".fab-toggle");
     fab.classList.add("js", "closed");
-    tg.addEventListener("click", () => { tg.setAttribute("aria-expanded", String(!fab.classList.toggle("closed"))); });
+    [fab.querySelector(".fab-toggle"), document.querySelector(".dock-ch")].forEach((tg) => {
+      if (tg) tg.addEventListener("click", () => { tg.setAttribute("aria-expanded", String(!fab.classList.toggle("closed"))); });
+    });
   }
   const menu = document.querySelector(".menu");
   if (menu) {
