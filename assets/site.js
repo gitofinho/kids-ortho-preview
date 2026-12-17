@@ -24,6 +24,22 @@
       if (tg) tg.addEventListener("click", () => { tg.setAttribute("aria-expanded", String(!fab.classList.toggle("closed"))); });
     });
   }
+  // 상단 드롭다운: 마우스를 올리거나 키보드로 들어오면 CSS가 펼치고, 누르면 열림 상태를 고정한다.
+  const dds = [...document.querySelectorAll(".dd")];
+  dds.forEach((dd) => {
+    const b = dd.querySelector("button");
+    b.addEventListener("click", () => {
+      const open = b.getAttribute("aria-expanded") !== "true";
+      dds.forEach((o) => o.querySelector("button").setAttribute("aria-expanded", "false"));
+      b.setAttribute("aria-expanded", String(open));
+    });
+    dd.addEventListener("focusout", (e) => { if (!dd.contains(e.relatedTarget)) b.setAttribute("aria-expanded", "false"); });
+  });
+  document.addEventListener("click", (e) => { dds.forEach((dd) => { if (!dd.contains(e.target)) dd.querySelector("button").setAttribute("aria-expanded", "false"); }); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    dds.forEach((dd) => { const b = dd.querySelector("button"); if (b.getAttribute("aria-expanded") === "true" || dd.contains(document.activeElement)) { b.setAttribute("aria-expanded", "false"); if (dd.contains(document.activeElement)) b.focus(); } });
+  });
   const menu = document.querySelector(".menu");
   if (menu) {
     document.addEventListener("click", (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });

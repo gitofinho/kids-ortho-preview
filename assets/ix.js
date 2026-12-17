@@ -201,12 +201,12 @@
 
   /* 12. 카드 기울기와 빛, 자석 단추 */
   if (fine) {
-    $$(".pcard, .rlinks a, .rcard, .grid > li > a, .quick a").forEach((c) => {
+    $$(".pcard, .rlinks a, .rcard, .grid > li > a, .quick a, .tile, .dev, .drc").forEach((c) => {
       c.classList.add("spot");
       c.addEventListener("pointermove", (e) => {
         const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
         c.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); c.style.setProperty("--my", (y * 100).toFixed(1) + "%");
-        if (c.classList.contains("pcard")) c.style.transform = `perspective(900px) rotateX(${((0.5 - y) * 5).toFixed(2)}deg) rotateY(${((x - 0.5) * 6).toFixed(2)}deg)`;
+        if (c.classList.contains("pcard") || c.classList.contains("tile")) c.style.transform = `perspective(900px) rotateX(${((0.5 - y) * 5).toFixed(2)}deg) rotateY(${((x - 0.5) * 6).toFixed(2)}deg)`;
       });
       c.addEventListener("pointerleave", () => { c.style.transform = ""; });
     });
@@ -220,8 +220,24 @@
   }
 
   /* 13. 그림이 화면에 들어올 때 닦아 내듯 드러난다 */
-  const wipeIO = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); wipeIO.unobserve(e.target); } }), { threshold: 0.2 });
-  $$(".bandimg figure, .doctor figure, .visit figure, .grow-stage, .pair img, .compare img").forEach((el) => { el.classList.add("wipe"); wipeIO.observe(el); });
+  // 가려진 그림은 브라우저가 지연 로딩을 시작하지 않으므로, 드러낼 때 직접 내려받게 한다.
+  const wipeIO = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    $$("img[loading=lazy]", e.target).forEach((i) => (i.loading = "eager"));
+    if (e.target.matches("img[loading=lazy]")) e.target.loading = "eager";
+    e.target.classList.add("in"); wipeIO.unobserve(e.target);
+  }), { threshold: 0.2, rootMargin: "0px 0px 200px 0px" });
+  $$(".bandimg figure, .doctor figure, .visit figure, .grow-stage, .pair img, .compare img, .wipe").forEach((el) => { el.classList.add("wipe"); wipeIO.observe(el); });
+
+  /* 15. 단계 줄: 화면에 들어오면 단계가 차례로 켜진다 */
+  $$("[data-stepline]").forEach((ol) => {
+    const li = $$("li", ol);
+    new IntersectionObserver((es, o) => {
+      if (!es[0].isIntersecting) return;
+      o.disconnect();
+      li.forEach((x, i) => setTimeout(() => x.classList.add("on"), 220 * i));
+    }, { threshold: 0.4 }).observe(ol);
+  });
 
   /* 14. 비교 막대가 화면에 들어오면 한 번 좌우로 움직여 조작법을 알려 준다 */
   $$(".cmp-stage").forEach((st) => {
